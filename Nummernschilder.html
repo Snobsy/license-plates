@@ -1,0 +1,557 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Nummernschilder</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
+<style>
+/* Layout: kleiner Kopf, drei Bereiche (Länder, Kennzeichen, Verlauf) mit Navigation unten.
+   Jede Zeile beginnt mit einem Kennzeichen-Chip. Antippen = gefunden. */
+:root{
+  --bg:#EBEEF2; --surface:#FFFFFF; --ink:#12161C; --muted:#586272; --line:#D5DBE3;
+  --accent:#1B4DB8; --accent-ink:#FFFFFF;
+  --found:#177A4E; --found-ink:#FFFFFF; --found-bg:#DCF1E4;
+  --plate-bg:#FFFFFF; --plate-ink:#0F1115; --plate-eu:#1B4DB8;
+  --shadow:0 1px 2px rgba(18,22,28,.08);
+  --f-ui:"Barlow",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-plate:"Barlow Condensed","Arial Narrow","Roboto Condensed",sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0D1116; --surface:#161B22; --ink:#E8ECF1; --muted:#9AA5B4; --line:#28323E;
+    --accent:#7FA6FF; --accent-ink:#0B1220;
+    --found:#4CC38A; --found-ink:#062416; --found-bg:#15352A;
+    --shadow:none; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0D1116; --surface:#161B22; --ink:#E8ECF1; --muted:#9AA5B4; --line:#28323E;
+  --accent:#7FA6FF; --accent-ink:#0B1220;
+  --found:#4CC38A; --found-ink:#062416; --found-bg:#15352A;
+  --shadow:none; color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{
+  margin:0;background:var(--bg);color:var(--ink);font:16px/1.35 var(--f-ui);
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:0 104px;
+  -webkit-text-size-adjust:100%;
+}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:30}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{max-width:640px;margin:0 auto}
+
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);padding:14px 0 6px;
+  box-shadow:0 0 0 100vmax var(--bg);clip-path:inset(0 -100vmax)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font:700 clamp(20px,6.4vw,30px)/1 var(--f-plate);letter-spacing:.04em;text-transform:uppercase;margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.iconbtn{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--surface);box-shadow:var(--shadow);flex:none}
+.sub{color:var(--muted);font-size:14px;margin-top:6px;font-variant-numeric:tabular-nums}
+.note{margin-top:6px;font-size:13px;color:var(--muted)}
+
+.search{position:relative;margin:10px 0 8px}
+.search svg{position:absolute;left:13px;top:50%;margin-top:-9px;color:var(--muted);pointer-events:none}
+.search input{width:100%;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:0 14px 0 42px;font:inherit;-webkit-appearance:none;appearance:none}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;height:38px;border-radius:10px;background:var(--surface);border:1px solid var(--line);font-weight:600;font-size:14px}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.info{margin:10px 2px 0;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.hint{margin:10px 2px 0;font-size:14px;color:var(--muted)}
+
+.list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.item{display:flex;gap:6px;align-items:stretch}
+.row{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:58px;padding:8px 12px;border-radius:14px;background:var(--surface);border:1px solid transparent;text-align:left;box-shadow:var(--shadow)}
+.row[aria-pressed="true"]{background:var(--found-bg);border-color:var(--found)}
+.txt{flex:1;min-width:0;display:flex;flex-direction:column}
+.name{font-weight:500;overflow-wrap:anywhere}
+.meta{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.row[aria-pressed="true"] .meta{color:var(--found)}
+.check{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center}
+.check.on{background:var(--found);border-color:var(--found)}
+.check.on::after{content:"";width:12px;height:6px;border-left:3px solid var(--found-ink);border-bottom:3px solid var(--found-ink);transform:rotate(-45deg) translate(1px,-1px)}
+.open{flex:none;min-width:70px;border-radius:14px;background:var(--surface);box-shadow:var(--shadow);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px 8px;gap:1px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.open strong{color:var(--ink);font-size:14px;font-weight:600}
+
+.plate{display:inline-flex;align-items:stretch;min-width:62px;height:36px;border:2px solid var(--plate-ink);border-radius:7px;background:var(--plate-bg);color:var(--plate-ink);overflow:hidden;flex:none}
+.plate i{width:11px;flex:none;background-color:var(--plate-eu);background-image:radial-gradient(circle,#FFD400 1.2px,transparent 1.7px);background-size:11px 8px;background-position:center}
+.plate b{font:700 24px/1 var(--f-plate);letter-spacing:.05em;padding:0 9px;display:flex;align-items:center;justify-content:center;flex:1;text-transform:uppercase;white-space:nowrap}
+
+.scopes{display:flex;gap:8px;overflow-x:auto;padding:12px 0 6px;scroll-snap-type:x proximity}
+.scopebtn{flex:none;scroll-snap-align:start;display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:10px 12px;border-radius:14px;background:var(--surface);border:2px solid transparent;box-shadow:var(--shadow);min-width:112px;text-align:left}
+.scopebtn[aria-pressed="true"]{border-color:var(--accent)}
+.scopebtn .sn{font-size:13px;font-weight:600}
+.scopebtn .sc{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.progbox{margin:8px 0 0}
+.prog{height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--found);transition:width .25s}
+.progtxt{margin-top:6px;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.letters{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px}
+.letters button{flex:none;min-width:40px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-weight:600;font-size:14px;padding:0 10px}
+.letters button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+
+.day{margin:18px 2px 2px;font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.hrow{display:flex;align-items:center;gap:12px;min-height:58px;padding:8px 6px 8px 12px;border-radius:14px;background:var(--surface);box-shadow:var(--shadow)}
+.rm{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--muted);flex:none}
+.empty{margin:28px 2px;color:var(--muted)}
+
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--surface);border-top:1px solid var(--line);
+  padding:6px max(16px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.nav .in{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:54px;border-radius:12px;color:var(--muted);font-size:12px;font-weight:600}
+.nav button[aria-current="page"]{color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.nav .cnt{font-variant-numeric:tabular-nums;font-weight:500;opacity:.9}
+
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom,0px));z-index:35;
+  width:min(calc(100% - 32px),560px);display:flex;align-items:center;justify-content:space-between;gap:12px;
+  background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 12px 10px 16px;font-size:14px}
+.toast button{font-weight:600;color:var(--bg);text-decoration:underline;text-underline-offset:3px;min-height:36px;padding:0 6px;flex:none}
+
+.sheet{position:fixed;inset:0;z-index:40;background:rgba(5,8,12,.55);display:flex;align-items:flex-end;justify-content:center}
+.panel{width:min(640px,100%);max-height:88%;overflow:auto;background:var(--surface);border-radius:20px 20px 0 0;
+  padding:18px max(16px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.panel h2{font:700 24px/1 var(--f-plate);letter-spacing:.04em;text-transform:uppercase;margin:0 0 8px}
+.panel p{margin:0 0 12px;font-size:14px;color:var(--muted)}
+.panel textarea{width:100%;height:170px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:10px;font:13px/1.35 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
+.btns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.btn{height:44px;padding:0 16px;border-radius:12px;font-weight:600;border:1px solid var(--line);background:var(--surface)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.status{margin-top:10px;font-size:14px;min-height:20px}
+@media (prefers-reduced-motion: reduce){.prog i{transition:none}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="bar">
+      <h1>Nummernschilder</h1>
+      <button class="iconbtn" data-act="sheet" aria-label="Sicherung und Import">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+      </button>
+    </div>
+    <div class="sub" id="sub">&nbsp;</div>
+    <div class="note" id="note" hidden></div>
+  </header>
+
+  <main>
+    <section id="s-countries">
+      <div class="search">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q-c" type="search" placeholder="Land oder Kürzel suchen" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" aria-label="Land oder Kürzel suchen">
+      </div>
+      <div class="seg" data-seg="c" role="group" aria-label="Filter">
+        <button data-act="filter" data-s="c" data-f="all" aria-pressed="true">Alle</button>
+        <button data-act="filter" data-s="c" data-f="found" aria-pressed="false">Gefunden</button>
+        <button data-act="filter" data-s="c" data-f="open" aria-pressed="false">Offen</button>
+      </div>
+      <p class="hint" id="hint-c" hidden>Tippe ein Land an, sobald du sein Kennzeichen gesehen hast. Mit der Schaltfläche rechts öffnest du die Kennzeichen des Landes.</p>
+      <div class="info" id="info-c"></div>
+      <ul class="list" id="list-c"></ul>
+    </section>
+
+    <section id="s-plates" hidden>
+      <div class="scopes" id="scopes"></div>
+      <div class="progbox"><div class="prog"><i id="prog-i"></i></div><div class="progtxt" id="progtxt"></div></div>
+      <div class="search">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q-p" type="search" placeholder="Kürzel oder Ort suchen" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" aria-label="Kürzel oder Ort suchen">
+      </div>
+      <div class="seg" data-seg="p" role="group" aria-label="Filter">
+        <button data-act="filter" data-s="p" data-f="all" aria-pressed="true">Alle</button>
+        <button data-act="filter" data-s="p" data-f="found" aria-pressed="false">Gefunden</button>
+        <button data-act="filter" data-s="p" data-f="open" aria-pressed="false">Offen</button>
+      </div>
+      <div class="letters" id="letters" role="group" aria-label="Anfangsbuchstabe"></div>
+      <div class="info" id="info-p"></div>
+      <ul class="list" id="list-p"></ul>
+    </section>
+
+    <section id="s-history" hidden>
+      <div id="hist"></div>
+    </section>
+  </main>
+</div>
+
+<nav class="nav" aria-label="Bereiche">
+  <div class="in">
+    <button data-act="tab" data-tab="countries" aria-current="page">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.500 5.700 12 3z"/></svg>
+      <span>Länder</span><span class="cnt" id="cnt-c"></span>
+    </button>
+    <button data-act="tab" data-tab="plates">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6.5" width="19" height="11" rx="2"/><path d="M6 10.500v3"/><path d="M10 14V10l3 4v-4"/><path d="M16.500 10v4"/></svg>
+      <span>Kennzeichen</span><span class="cnt" id="cnt-p"></span>
+    </button>
+    <button data-act="tab" data-tab="history">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      <span>Verlauf</span><span class="cnt" id="cnt-h"></span>
+    </button>
+  </div>
+</nav>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+    <h2 id="sheet-title">Sicherung</h2>
+    <p>Dieser Text enthält alle deine Funde. Kopiere ihn, um ihn zu sichern. Zum Einlesen fügst du hier eine Sicherung oder deine <em>gefunden.json</em> aus der Python-Version ein und tippst auf „Einlesen“. Vorhandene Funde bleiben unverändert.</p>
+    <textarea id="backup" spellcheck="false" aria-label="Sicherungstext"></textarea>
+    <div class="btns">
+      <button class="btn primary" data-act="copy">Kopieren</button>
+      <button class="btn" data-act="import">Einlesen</button>
+      <button class="btn" data-act="close">Schließen</button>
+    </div>
+    <div class="status" id="imp-status" role="status"></div>
+  </div>
+</div>
+
+<script type="application/json" id="data">{"countries":[["A","Österreich"],["AFG","Afghanistan"],["AG","Antigua und Barbuda"],["AL","Albanien"],["AND","Andorra"],["ANG","Angola"],["ARM","Armenien"],["ARU","Aruba"],["AUS","Australien"],["AX","Åland"],["AXA","Anguilla"],["AZ","Aserbaidschan"],["B","Belgien"],["BD","Bangladesch"],["BDS","Barbados"],["BF","Burkina Faso"],["BG","Bulgarien"],["BHT","Bhutan"],["BIH","Bosnien und Herzegowina"],["BJ","Benin"],["BOL","Bolivien"],["BR","Brasilien"],["BRN","Bahrain"],["BRU","Brunei"],["BS","Bahamas"],["BW","Botsuana"],["BY","Belarus"],["BZ","Belize"],["C","Kuba"],["CAM","Kamerun"],["CAY","Kaimaninseln"],["CDN","Kanada"],["CGO","Demokratische Republik Kongo"],["CH","Schweiz"],["CHN","China"],["CI","Elfenbeinküste"],["CL","Sri Lanka"],["CO","Kolumbien"],["COI","Cookinseln"],["COM","Komoren"],["CR","Costa Rica"],["CV","Kap Verde"],["CY","Zypern"],["CZ","Tschechien"],["D","Deutschland"],["DJI","Dschibuti"],["DK","Dänemark"],["DOM","Dominikanische Republik"],["DZ","Algerien"],["E","Spanien"],["EAK","Kenia"],["EAT","Tansania"],["EAU","Uganda"],["EC","Ecuador"],["ER","Eritrea"],["ES","El Salvador"],["EST","Estland"],["ET","Ägypten"],["ETH","Äthiopien"],["F","Frankreich"],["FAL","Falklandinseln"],["FG","Französisch-Guayana"],["FIN","Finnland"],["FJI","Fidschi"],["FL","Liechtenstein"],["FO","Färöer"],["FSM","Mikronesien"],["G","Gabun"],["GB","Vereinigtes Königreich"],["GBA","Alderney"],["GBG","Guernsey"],["GBJ","Jersey"],["GBM","Isle of Man"],["GBZ","Gibraltar"],["GCA","Guatemala"],["GE","Georgien"],["GH","Ghana"],["GQ","Äquatorialguinea"],["GR","Griechenland"],["GUB","Guinea-Bissau"],["GUM","Guam"],["GUY","Guyana"],["H","Ungarn"],["HK","Hongkong"],["HN","Honduras"],["HR","Kroatien"],["I","Italien"],["IL","Israel"],["IND","Indien"],["IR","Iran"],["IRL","Irland"],["IRQ","Irak"],["IS","Island"],["J","Japan"],["JA","Jamaika"],["JOR","Jordanien"],["K","Kambodscha"],["KIR","Kiribati"],["KN","Grönland"],["KNA","St. Kitts und Nevis"],["KP","Nordkorea"],["KS","Kirgisistan"],["KSA","Saudi-Arabien"],["KWT","Kuwait"],["KZ","Kasachstan"],["L","Luxemburg"],["LAO","Laos"],["LAR","Libyen"],["LB","Liberia"],["LS","Lesotho"],["LT","Litauen"],["LV","Lettland"],["M","Malta"],["MA","Marokko"],["MAL","Malaysia"],["MAT","Martinique"],["MC","Monaco"],["MD","Moldau"],["MEX","Mexiko"],["MGL","Mongolei"],["MH","Marshallinseln"],["MK","Nordmazedonien"],["MNE","Montenegro"],["MOC","Mosambik"],["MOT","Montserrat"],["MS","Mauritius"],["MV","Malediven"],["MW","Malawi"],["MYA","Myanmar"],["N","Norwegen"],["NAM","Namibia"],["NAU","Nauru"],["NCL","Neukaledonien"],["NEP","Nepal"],["NGR","Nigeria"],["NIC","Nicaragua"],["NL","Niederlande"],["NZ","Neuseeland"],["OM","Oman"],["P","Portugal"],["PA","Panama"],["PAL","Palau"],["PE","Peru"],["PK","Pakistan"],["PL","Polen"],["PNG","Papua-Neuguinea"],["PRI","Puerto Rico"],["PY","Paraguay"],["Q","Katar"],["RA","Argentinien"],["RC","Taiwan"],["RCA","Zentralafrikanische Republik"],["RCB","Republik Kongo"],["RCH","Chile"],["RG","Guinea"],["RH","Haiti"],["RI","Indonesien"],["RIM","Mauretanien"],["RKS","Kosovo"],["RL","Libanon"],["RM","Madagaskar"],["RMM","Mali"],["RN","Niger"],["RO","Rumänien"],["ROK","Südkorea"],["ROU","Uruguay"],["RP","Philippinen"],["RSM","San Marino"],["RT","Togo"],["RU","Burundi"],["RUS","Russland"],["RWA","Ruanda"],["S","Schweden"],["SD","Eswatini"],["SGP","Singapur"],["SK","Slowakei"],["SLO","Slowenien"],["SME","Suriname"],["SN","Senegal"],["SO","Somalia"],["SOL","Salomonen"],["SRB","Serbien"],["SSD","Südsudan"],["STP","São Tomé und Príncipe"],["SUD","Sudan"],["SY","Seychellen"],["SYR","Syrien"],["T","Thailand"],["TD","Tschad"],["TJ","Tadschikistan"],["TL","Osttimor"],["TM","Turkmenistan"],["TN","Tunesien"],["TON","Tonga"],["TR","Türkei"],["TT","Trinidad und Tobago"],["TUV","Tuvalu"],["UA","Ukraine"],["UAE","Vereinigte Arabische Emirate"],["USA","Vereinigte Staaten"],["UZ","Usbekistan"],["V","Vatikanstadt"],["VAN","Vanuatu"],["VG","Britische Jungferninseln"],["VN","Vietnam"],["WAG","Gambia"],["WAL","Sierra Leone"],["WD","Dominica"],["WG","Grenada"],["WL","St. Lucia"],["WS","Samoa"],["WSA","Westsahara"],["WV","St. Vincent und die Grenadinen"],["YEM","Jemen"],["YV","Venezuela"],["Z","Sambia"],["ZA","Südafrika"],["ZW","Simbabwe"]],"scopes":[{"key":"d","country":"D"},{"key":"pl","country":"PL"},{"key":"cz","country":"CZ"},{"key":"a","country":"A"}],"plates":{"d":[["A","Augsburg"],["AA","Ostalbkreis (Aalen)"],["AB","Aschaffenburg"],["ABG","Altenburger Land"],["ABI","Anhalt-Bitterfeld"],["AC","Aachen"],["AE","Auerbach"],["AH","Ahaus"],["AIB","Bad Aibling"],["AIC","Aichach-Friedberg"],["AK","Altenkirchen"],["ALF","Alfeld (Leine)"],["ALZ","Alzenau"],["AM","Amberg"],["AN","Ansbach"],["ANA","Annaberg"],["ANG","Angermünde"],["ANK","Anklam"],["AÖ","Altötting"],["AP","Weimarer Land (Apolda)"],["APD","Apolda"],["ARN","Arnstadt"],["ART","Artern"],["AS","Amberg-Sulzbach"],["ASL","Aschersleben-Staßfurt"],["ASZ","Aue-Schwarzenberg"],["AT","Altentreptow"],["AU","Aue"],["AUR","Aurich"],["AW","Ahrweiler"],["AZ","Alzey-Worms"],["AZE","Anhalt-Zerbst"],["B","Berlin"],["BA","Bamberg"],["BAD","Baden-Baden"],["BAR","Barnim"],["BB","Böblingen"],["BBG","Bernburg"],["BC","Biberach"],["BCH","Buchen (Odenwald)"],["BE","Beckum"],["BED","Brand-Erbisdorf"],["BEL","Belzig"],["BER","Bernau"],["BF","Burgsteinfurt"],["BGD","Berchtesgaden"],["BGL","Berchtesgadener Land"],["BH","Bühl"],["BI","Bielefeld"],["BID","Biedenkopf"],["BIN","Bingen am Rhein"],["BIR","Birkenfeld"],["BIT","Bitburg-Prüm (Eifelkreis)"],["BIW","Bischofswerda"],["BK","Landkreis Börde"],["BKS","Bernkastel-Kues"],["BL","Zollernalbkreis (Balingen)"],["BLB","Berleburg"],["BLK","Burgenlandkreis"],["BM","Rhein-Erft-Kreis (Bergheim)"],["BN","Bonn"],["BNA","Borna"],["BO","Bochum"],["BÖ","Bördekreis"],["BOG","Bogen"],["BOH","Bocholt"],["BOR","Borken"],["BOT","Bottrop"],["BR","Bruchsal"],["BRA","Wesermarsch (Brake)"],["BRB","Brandenburg"],["BRG","Burg"],["BRK","Bad Brückenau"],["BRL","Blankenburg (Braunlage)"],["BRV","Bremervörde"],["BS","Braunschweig"],["BSB","Bersenbrück"],["BSK","Beeskow"],["BT","Bayreuth"],["BTF","Bitterfeld"],["BÜD","Büdingen"],["BÜR","Büren"],["BÜS","Büsingen (Konstanz)"],["BÜZ","Bützow"],["BUL","Burglengenfeld"],["BZ","Bautzen"],["C","Chemnitz"],["CA","Calau"],["CAS","Castrop-Rauxel"],["CB","Cottbus"],["CE","Celle"],["CHA","Cham"],["CLP","Cloppenburg"],["CLZ","Clausthal-Zellerfeld"],["CO","Coburg"],["COC","Cochem-Zell"],["COE","Coesfeld"],["CR","Crailsheim"],["CUX","Cuxhaven"],["CW","Calw"],["D","Düsseldorf"],["DA","Darmstadt"],["DAH","Dachau"],["DAN","Lüchow-Dannenberg"],["DAU","Daun"],["DBR","Bad Doberan"],["DD","Dresden"],["DE","Dessau-Roßlau"],["DEG","Deggendorf"],["DEL","Delmenhorst"],["DGF","Dingolfing-Landau"],["DH","Diepholz"],["DI","Dieburg"],["DIL","Dillkreis (Dillenburg)"],["DIN","Dinslaken"],["DIZ","Diez"],["DKB","Dinkelsbühl"],["DL","Döbeln"],["DLG","Dillingen a.d. Donau"],["DM","Demmin"],["DN","Düren"],["DO","Dortmund"],["DON","Donau-Ries (Donauwörth)"],["DS","Donaueschingen"],["DT","Lippe (Detmold)"],["DU","Duisburg"],["DUD","Duderstadt"],["DÜW","Bad Dürkheim"],["DW","Dippoldiswalde"],["DZ","Delitzsch"],["E","Essen"],["EA","Eisenach"],["EB","Eilenburg"],["EBE","Ebersberg"],["EBN","Ebern"],["EBS","Ebermannstadt"],["ECK","Eckernförde"],["ED","Erding"],["EE","Elbe-Elster"],["EF","Erfurt"],["EG","Eggenfelden"],["EH","Eisenhüttenstadt"],["EI","Eichstätt"],["EIC","Eichsfeld"],["EIL","Eisleben"],["EIN","Einbeck"],["EIS","Eisenberg"],["EL","Emsland"],["EM","Emmendingen"],["EMD","Emden"],["EMS","Rhein-Lahn-Kreis (Bad Ems)"],["EN","Ennepe-Ruhr-Kreis"],["ER","Erlangen"],["ERB","Odenwaldkreis (Erbach)"],["ERH","Erlangen-Höchstadt"],["ERK","Erkelenz"],["ERZ","Erzgebirgskreis"],["ES","Esslingen"],["ESB","Eschenbach in der Oberpfalz"],["ESW","Werra-Meißner-Kreis (Eschwege)"],["EU","Euskirchen"],["EW","Eberswalde"],["F","Frankfurt am Main"],["FB","Wetteraukreis (Friedberg)"],["FD","Fulda"],["FDB","Friedberg"],["FDS","Freudenstadt"],["FEU","Feuchtwangen"],["FF","Frankfurt (Oder)"],["FFB","Fürstenfeldbruck"],["FG","Mittelsachsen (Freiberg)"],["FI","Finsterwalde"],["FKB","Frankenberg (Eder)"],["FL","Flensburg"],["FLÖ","Flöha"],["FN","Bodenseekreis (Friedrichshafen)"],["FO","Forchheim"],["FOR","Forst"],["FR","Freiburg im Breisgau"],["FRG","Freyung-Grafenau"],["FRI","Friesland"],["FRW","Bad Freienwalde"],["FS","Freising"],["FT","Frankenthal"],["FTL","Freital"],["FÜ","Fürth"],["FÜS","Füssen"],["FW","Fürstenwalde"],["FZ","Fritzlar-Homberg"],["GA","Gardelegen"],["GAN","Bad Gandersheim"],["GAP","Garmisch-Partenkirchen"],["GC","Glauchau"],["GD","Schwäbisch Gmünd"],["GDB","Gadebusch"],["GE","Gelsenkirchen"],["GEL","Geldern"],["GEO","Gerolzhofen"],["GER","Germersheim"],["GF","Gifhorn"],["GG","Groß-Gerau"],["GHA","Geithain"],["GHC","Gräfenhainichen"],["GI","Gießen"],["GK","Geilenkirchen-Heinsberg"],["GL","Rheinisch-Bergischer Kreis (Bergisch Gladbach)"],["GLA","Gladbeck"],["GM","Oberbergischer Kreis (Gummersbach)"],["GMN","Grimmen"],["GN","Gelnhausen"],["GNT","Genthin"],["GOA","Sankt Goar"],["GÖ","Göttingen"],["GOH","St. Goarshausen"],["GP","Göppingen"],["GR","Görlitz"],["GRA","Grafenau"],["GRH","Großenhain"],["GRI","Bad Griesbach i. Rottal"],["GRM","Grimma"],["GRZ","Greiz"],["GS","Goslar"],["GT","Gütersloh"],["GTH","Gotha"],["GUB","Guben"],["GÜ","Güstrow"],["GUN","Gunzenhausen"],["GV","Grevenbroich"],["GVM","Grevesmühlen"],["GW","Vorpommern-Greifswald"],["GZ","Günzburg"],["H","Hannover"],["HA","Hagen"],["HAB","Hammelburg"],["HAL","Halle"],["HAM","Hamm"],["HAS","Haßberge (Haßfurt)"],["HB","Hansestadt Bremen"],["HBN","Hildburghausen"],["HBS","Halberstadt"],["HC","Hainichen"],["HCH","Hechingen"],["HD","Heidelberg"],["HDH","Heidenheim (Brenz)"],["HDL","Haldensleben"],["HE","Helmstedt"],["HEB","Hersbruck"],["HEF","Hersfeld-Rotenburg"],["HEI","Dithmarschen (Heide)"],["HER","Herne"],["HET","Hettstedt"],["HF","Herford"],["HG","Hochtaunuskreis (Bad Homburg)"],["HGN","Hagenow"],["HGW","Hansestadt Greifswald"],["HH","Hansestadt Hamburg"],["HHM","Hohenmölsen"],["HI","Hildesheim"],["HIG","Heiligenstadt"],["HIP","Hilpoltstein"],["HK","Heidekreis"],["HL","Hansestadt Lübeck"],["HM","Hameln-Pyrmont"],["HMÜ","Hann. Münden"],["HN","Heilbronn"],["HO","Hof"],["HÖS","Erlangen-Höchstadt"],["HOG","Hofgeismar"],["HOH","Hofheim in Unterfranken"],["HOL","Holzminden"],["HOM","Saarpfalz-Kreis (Homburg)"],["HOR","Freudenstadt (Horb am Neckar)"],["HOT","Hohenstein-Ernstthal"],["HP","Bergstraße (Heppenheim)"],["HR","Schwalm-Eder-Kreis (Homberg)"],["HRO","Hansestadt Rostock"],["HS","Heinsberg"],["HSK","Hochsauerlandkreis"],["HST","Hansestadt Stralsund"],["HU","Hanau"],["HV","Havelberg"],["HVL","Havelland (Rathenow)"],["HWI","Hansestadt Wismar"],["HX","Höxter"],["HY","Hoyerswerda"],["HZ","Landkreis Harz"],["IGB","St. Ingbert"],["IK","Ilm-Kreis"],["IL","Ilmenau"],["ILL","Illertissen"],["IN","Ingolstadt"],["IZ","Steinburg (Itzehoe)"],["J","Jena"],["JB","Jüterbog"],["JE","Jessen"],["JL","Jerichower Land"],["JÜL","Jülich"],["K","Köln"],["KA","Karlsruhe"],["KB","Waldeck-Frankenberg (Korbach)"],["KC","Kronach"],["KE","Kempten (Allgäu)"],["KEH","Kelheim"],["KEL","Kehl"],["KEM","Kemnath"],["KF","Kaufbeuren"],["KG","Bad Kissingen"],["KH","Bad Kreuznach"],["KI","Kiel"],["KIB","Donnersbergkreis (Kirchheimbolanden)"],["KK","Kempen-Krefeld"],["KL","Kaiserslautern"],["KLE","Kleve"],["KLZ","Klötze"],["KM","Kamenz"],["KN","Konstanz"],["KO","Koblenz"],["KÖN","Bad Königshofen i. Grabfeld"],["KÖT","Köthen"],["KÖZ","Kötzting"],["KR","Krefeld"],["KRU","Krumbach"],["KS","Kassel"],["KT","Kitzingen"],["KU","Kulmbach"],["KÜN","Hohenlohekreis (Künzelsau)"],["KUS","Kusel"],["KW","Königs Wusterhausen"],["KY","Kyritz"],["KYF","Kyffhäuserkreis"],["L","Leipzig"],["LA","Landshut"],["LAN","Dingolfing-Landau"],["LAU","Nürnberger Land (Lauf a.d. Pegnitz)"],["LB","Ludwigsburg"],["LBS","Lobenstein"],["LBZ","Lübz"],["LC","Luckau"],["LD","Landau in der Pfalz"],["LDK","Lahn-Dill-Kreis (Wetzlar)"],["LDS","Dahme-Spreewald"],["LE","Lemgo"],["LEO","Leonberg (Württemberg)"],["LER","Leer (Ostfriesland)"],["LEV","Leverkusen"],["LF","Laufen"],["LG","Lüneburg"],["LH","Lüdinghausen"],["LI","Lindau (Bodensee)"],["LIB","Bad Liebenwerda"],["LIF","Lichtenfels"],["LIP","Lippe (Detmold)"],["LK","Lübbecke"],["LL","Landsberg am Lech"],["LM","Limburg-Weilburg"],["LN","Lübben"],["LÖ","Lörrach"],["LÖB","Löbau"],["LOS","Oder-Spree"],["LP","Lippstadt"],["LR","Lahr (Schwarzwald)"],["LRO","Landkreis Rostock"],["LSZ","Bad Langensalza"],["LU","Ludwigshafen am Rhein"],["LÜN","Lünen"],["LUK","Luckenwalde"],["LUP","Ludwigslust-Parchim"],["LWL","Ludwigslust"],["M","München"],["MA","Mannheim"],["MAB","Marienberg"],["MAI","Mainburg"],["MAK","Marktredwitz"],["MAL","Mallersdorf"],["MB","Miesbach"],["MC","Malchin"],["MD","Magdeburg"],["ME","Mettmann"],["MED","Süderdithmarschen (Meldorf/Holstein)"],["MEG","Melsungen"],["MEI","Meißen"],["MEK","Mittlerer Erzgebirgskreis"],["MEL","Melle"],["MER","Merseburg"],["MET","Mellrichstadt"],["MG","Mönchengladbach"],["MGH","Bad Mergentheim"],["MGN","Meiningen"],["MH","Mülheim an der Ruhr"],["MHL","Mühlhausen"],["MI","Minden-Lübbecke"],["MIL","Miltenberg"],["MK","Märkischer Kreis"],["MKK","Main-Kinzig-Kreis"],["ML","Mansfelder Land"],["MM","Memmingen"],["MN","Unterallgäu (Mindelheim)"],["MO","Moers"],["MOD","Marktoberdorf"],["MOL","Märkisch-Oderland"],["MON","Monschau"],["MOS","Neckar-Odenwald-Kreis (Mosbach)"],["MQ","Merseburg-Querfurt"],["MR","Marburg-Biedenkopf"],["MS","Münster"],["MSE","Mecklenburgische Seenplatte"],["MSH","Mansfeld-Südharz"],["MSP","Main-Spessart (Karlstadt)"],["MST","Mecklenburg-Strelitz"],["MTK","Main-Taunus-Kreis"],["MTL","Muldentalkreis"],["MÜ","Mühldorf am Inn"],["MÜB","Münchberg"],["MÜL","Müllheim"],["MÜR","Müritz"],["MW","Mittweida"],["MY","Mayen"],["MYK","Mayen-Koblenz"],["MZ","Mainz, Mainz-Bingen"],["MZG","Merzig-Wadern"],["N","Nürnberg"],["NAB","Nabburg"],["NAI","Naila"],["NAU","Nauen"],["NB","Neubrandenburg"],["ND","Neuburg-Schrobenhausen"],["NDH","Nordhausen"],["NE","Neuss"],["NEA","Neustadt an der Aisch-Bad Windsheim"],["NEB","Nebra"],["NEC","Neustadt b. Coburg"],["NEN","Neunburg vorm Wald"],["NES","Rhön-Grabfeld (Bad Neustadt a.d. Saale)"],["NEU","Hochschwarzwald (Titisee-Neustadt)"],["NEW","Neustadt an der Waldnaab"],["NF","Nordfriesland (Husum)"],["NH","Neuhaus"],["NI","Nienburg (Weser)"],["NK","Neunkirchen (Saar)"],["NM","Neumarkt in der Oberpfalz"],["NMB","Naumburg"],["NMS","Neumünster"],["NÖ","Nördlingen"],["NOH","Grafschaft Bentheim (Nordhorn)"],["NOL","Niederschlesischer Oberlausitzkreis"],["NOM","Northeim"],["NOR","Norden"],["NP","Neuruppin"],["NR","Neuwied"],["NT","Nürtingen"],["NU","Neu-Ulm"],["NVP","Nordvorpommern"],["NW","Neustadt an der Weinstraße"],["NWM","Nordwestmecklenburg"],["NY","Niesky"],["NZ","Neustrelitz"],["OA","Oberallgäu"],["OAL","Ostallgäu"],["OB","Oberhausen"],["OBB","Obernburg a. Main"],["OBG","Osterburg"],["OC","Oschersleben"],["OCH","Ochsenfurt"],["OD","Stormarn (Bad Oldesloe)"],["OE","Olpe"],["OF","Offenbach am Main"],["OG","Ortenaukreis (Offenburg)"],["OH","Ostholstein"],["OHA","Osterode am Harz"],["OHV","Oberhavel"],["OHZ","Osterholz"],["OK","Ohrekreis"],["OL","Oldenburg"],["OP","Rhein-Wupper-Kreis (Opladen)"],["OPR","Ostprignitz-Ruppin"],["OS","Osnabrück"],["OSL","Oberspreewald-Lausitz"],["OTW","Ottweiler"],["OVI","Oberviechtach"],["OVL","Obervogtland"],["OVP","Ostvorpommern"],["OZ","Oschatz"],["ÖHR","Öhringen"],["P","Potsdam"],["PA","Passau"],["PAF","Pfaffenhofen a.d. Ilm"],["PAN","Rottal-Inn (Pfarrkirchen)"],["PAR","Parsberg"],["PB","Paderborn"],["PCH","Parchim"],["PE","Peine"],["PEG","Pegnitz"],["PF","Pforzheim"],["PI","Pinneberg"],["PIR","Sächsische Schweiz-Osterzgebirge (Pirna)"],["PL","Plauen"],["PLÖ","Plön"],["PM","Potsdam-Mittelmark"],["PN","Pößneck"],["PR","Prignitz (Perleberg)"],["PRÜ","Prüm"],["PS","Pirmasens"],["PW","Pasewalk"],["PZ","Prenzlau"],["QFT","Querfurt"],["QLB","Quedlinburg"],["R","Regensburg"],["RA","Rastatt"],["RC","Reichenbach"],["RD","Rendsburg-Eckernförde"],["RDG","Ribnitz-Damgarten"],["RE","Recklinghausen"],["REG","Regen"],["REH","Rehau"],["REI","Bad Reichenhall"],["RG","Riesa-Großenhain"],["RH","Roth"],["RI","Rinteln"],["RID","Riedenburg"],["RIE","Riesa"],["RL","Rochlitz"],["RM","Röbel (Müritz)"],["RN","Rathenow"],["RO","Rosenheim"],["ROD","Roding"],["ROF","Rotenburg an der Fulda"],["ROK","Rockenhausen"],["ROL","Rottenburg a.d. Laaber"],["ROS","Rostock"],["ROT","Rothenburg o.d. Tauber"],["ROW","Rotenburg (Wümme)"],["RP","Rhein-Pfalz-Kreis"],["RS","Remscheid"],["RSL","Roßlau"],["RT","Reutlingen"],["RU","Rudolstadt"],["RÜD","Rheingau-Taunus-Kreis"],["RÜG","Rügen"],["RV","Ravensburg"],["RW","Rottweil"],["RZ","Herzogtum Lauenburg (Ratzeburg)"],["S","Stuttgart"],["SAB","Saarburg"],["SAD","Schwandorf"],["SÄK","Säckingen"],["SAN","Stadtsteinach"],["SAW","Altmarkkreis Salzwedel"],["SB","Saarbrücken"],["SBG","Strasburg"],["SBK","Schönebeck"],["SC","Schwabach"],["SCZ","Schleiz"],["SDH","Sondershausen"],["SDL","Stendal"],["SDT","Schwedt (Oder)"],["SE","Segeberg"],["SEB","Sebnitz"],["SEE","Seelow"],["SEF","Scheinfeld"],["SEL","Selb"],["SFB","Senftenberg"],["SFT","Staßfurt"],["SG","Solingen"],["SGH","Sangerhausen"],["SHA","Schwäbisch Hall"],["SHG","Schaumburg"],["SHK","Saale-Holzland-Kreis"],["SHL","Suhl"],["SI","Siegen-Wittgenstein"],["SIG","Sigmaringen"],["SIM","Rhein-Hunsrück-Kreis (Simmern)"],["SK","Saalekreis"],["SL","Schleswig-Flensburg"],["SLE","Schleiden"],["SLF","Saalfeld-Rudolstadt"],["SLG","Saulgau (Württemberg)"],["SLK","Salzlandkreis"],["SLN","Schmölln"],["SLS","Saarlouis"],["SLÜ","Schlüchtern"],["SLZ","Bad Salzungen"],["SM","Schmalkalden-Meiningen"],["SMÜ","Schwabmünchen"],["SN","Schwerin"],["SO","Soest"],["SOB","Schrobenhausen"],["SÖM","Sömmerda"],["SOG","Schongau"],["SOK","Saale-Orla-Kreis (Schleiz)"],["SON","Sonneberg"],["SP","Speyer"],["SPB","Spremberg"],["SPN","Spree-Neiße"],["SR","Straubing (-Bogen)"],["SRB","Strausberg"],["SRO","Stadtroda"],["ST","Steinfurt"],["STA","Starnberg"],["STB","Sternberg"],["STD","Stade"],["STE","Staffelstein"],["STL","Stollberg"],["STO","Stockach"],["SU","Rhein-Sieg-Kreis (Siegburg)"],["SÜW","Südliche Weinstraße"],["SUL","Sulzbach-Rosenberg"],["SW","Schweinfurt"],["SWA","Rheingau-Taunus-Kreis (Bad Schwalbach)"],["SY","Grafschaft Hoya (Syke)"],["SZ","Salzgitter"],["SZB","Schwarzenberg"],["TBB","Main-Tauber-Kreis (Tauberbischofsheim)"],["TDO","Torgau, Delitzsch, Oschatz (Nordsachsen)"],["TE","Tecklenburg"],["TET","Teterow"],["TF","Teltow-Fläming"],["TG","Torgau"],["TIR","Tirschenreuth"],["TO","Torgau-Oschatz"],["TÖL","Bad Tölz-Wolfratshausen"],["TP","Templin"],["TR","Trier"],["TS","Traunstein"],["TT","Tettnang (Württemberg)"],["TÜ","Tübingen"],["TUT","Tuttlingen"],["UE","Uelzen"],["UEM","Ueckermünde"],["ÜB","Überlingen am Bodensee"],["UER","Uecker-Randow"],["UFF","Uffenheim"],["UH","Unstrut-Hainich-Kreis"],["UL","Ulm"],["UM","Uckermark"],["UN","Unna"],["USI","Usingen"],["V","Vogtlandkreis"],["VAI","Vaihingen an der Enz"],["VB","Vogelsbergkreis"],["VEC","Vechta"],["VER","Verden"],["VG","Vorpommern-Greifswald"],["VIB","Vilsbiburg"],["VIE","Viersen"],["VIT","Viechtach"],["VK","Völklingen"],["VOH","Vohenstrauß"],["VR","Vorpommern-Rügen"],["VS","Schwarzwald-Baar-Kreis (Villingen-Schwenningen)"],["W","Wuppertal"],["WA","Waldeck"],["WAF","Warendorf"],["WAK","Wartburgkreis"],["WAN","Wanne-Eickel"],["WAR","Warburg"],["WAT","Wattenscheid"],["WB","Wittenberg"],["WBG","Wolfsburg"],["WBS","Worbis"],["WDA","Werdau"],["WE","Weimar"],["WEL","Weilburg"],["WEN","Weiden i. d. Oberpfalz"],["WER","Wertingen"],["WES","Wesel"],["WF","Wolfenbüttel"],["WG","Wangen im Allgäu"],["WHV","Wilhelmshaven"],["WI","Wiesbaden"],["WIL","Wittlich"],["WIS","Wismar"],["WIT","Witten"],["WIZ","Witzenhausen"],["WK","Wittstock"],["WL","Harburg (Winsen/Luhe)"],["WLG","Wolgast"],["WM","Weilheim-Schongau"],["WMS","Wolmirstedt"],["WN","Rems-Murr-Kreis (Waiblingen)"],["WND","St. Wendel"],["WO","Worms"],["WOB","Wolfsburg"],["WOH","Wolfhagen"],["WOL","Wolfach"],["WOR","Wolfratshausen"],["WOS","Wolfstein"],["WR","Wernigerode"],["WRN","Waren"],["WS","Wasserburg am Inn"],["WSF","Weißenfels"],["WST","Ammerland (Westerstede)"],["WSW","Weißwasser"],["WT","Waldshut"],["WTL","Wittlage"],["WTM","Wittmund"],["WÜ","Würzburg"],["WÜM","Waldmünchen"],["WUG","Weißenburg-Gunzenhausen"],["WUN","Wunsiedel"],["WUR","Wurzen"],["WW","Westerwaldkreis"],["WZ","Wetzlar"],["WZL","Wanzleben"],["Z","Zwickau"],["ZE","Zerbst"],["ZEL","Zell (Mosel)"],["ZI","Löbau-Zittau"],["ZIG","Ziegenhain (Schwalm-Eder-Kreis)"],["ZP","Zschopau"],["ZR","Zeulenroda"],["ZS","Zossen"],["ZW","Zweibrücken"],["ZZ","Zeitz"]],"pl":[["DB","Wałbrzych"],["DBA","Wałbrzych"],["DBL","Bolesławiec"],["DDZ","Dzierżoniów"],["DGL","Głogów"],["DGR","Góra"],["DJ","Jelenia Góra"],["DJA","Jawor"],["DJE","Karkonosze"],["DKA","Kamienna Góra"],["DKL","Kłodzko"],["DL","Legnica"],["DLB","Lubań"],["DLE","Legnica"],["DLU","Lubin"],["DLW","Lwówek Śląski"],["DMI","Milicz"],["DOA","Oława"],["DOL","Oleśnica"],["DPL","Polkowice"],["DSR","Środa Śląska"],["DST","Strzelin"],["DSW","Świdnica"],["DTR","Trzebnica"],["DW","Wrocław"],["DX","Wrocław"],["VW","Wrocław"],["DWL","Wołów"],["DWR","Wrocław"],["DZA","Ząbkowice Śląskie"],["DZG","Zgorzelec"],["DZL","Złotoryja"],["CAL","Aleksandrów Kujawski"],["CB","Bydgoszcz"],["CBR","Brodnica"],["CBY","Bydgoszcz"],["CCH","Chełmno"],["CG","Grudziądz"],["CGD","Golub-Dobrzyń"],["CGR","Grudziądz"],["CIN","Inowrocław"],["CLI","Lipno"],["CMG","Mogilno"],["CNA","Nakło nad Notecią"],["CRA","Radziejów"],["CRY","Rypin"],["CSE","Sępólno Krajeńskie"],["CSW","Świecie"],["CT","Toruń"],["CTR","Toruń"],["CTU","Tuchola"],["CW","Włocławek"],["CWA","Wąbrzeźno"],["CWL","Włocławek"],["CZN","Żnin"],["EBE","Bełchatów"],["EBR","Brzeziny"],["EKU","Kutno"],["EL","Łódź"],["ED","Łódź"],["ELA","Łask"],["ELC","Łowicz"],["ELE","Łęczyca"],["ELW","Łódź Wschód"],["EOP","Opoczno"],["EP","Piotrków Trybunalski"],["EPA","Pabianice"],["EPD","Poddębice"],["EPI","Piotrków Trybunalski"],["EPJ","Pajęczno"],["ERA","Radomsko"],["ERW","Rawa Mazowiecka"],["ES","Skierniewice"],["ESI","Sieradz"],["ESK","Skierniewice"],["ETM","Tomaszów Mazowiecki"],["EWE","Wieruszów"],["EWI","Wieluń"],["EZD","Zduńska Wola"],["EZG","Zgierz"],["LB","Biała Podlaska"],["LBI","Biała Podlaska"],["LBL","Biłgoraj"],["LC","Chełm"],["LCH","Chełm"],["LHR","Hrubieszów"],["LJA","Janów Lubelski"],["LKR","Kraśnik"],["LKS","Krasnystaw"],["LLB","Lubartów"],["LLE","Łęczna"],["LLU","Łuków"],["LOP","Opole Lubelskie"],["LPA","Parczew"],["LPU","Puławy"],["LRA","Radzyń Podlaski"],["LRY","Ryki"],["LSW","Świdnik"],["LTM","Tomaszów Lubelski"],["LU","Lublin"],["LUB","Lublin"],["LWL","Włodawa"],["LZ","Zamość"],["LZA","Zamość"],["FG","Gorzów Wielkopolski"],["FGW","Gorzów Wielkopolski"],["FKR","Krosno Odrzańskie"],["FMI","Międzyrzecz"],["FNW","Nowa Sól"],["FSD","Strzelce Krajeńskie-Drezdenko"],["FSL","Słubice"],["FSU","Sulęcin"],["FSW","Świebodzin"],["FWS","Wschowa"],["FZ","Zielona Góra"],["FZA","Żary"],["FZG","Żagań"],["FZI","Zielona Góra"],["KBC","Bochnia"],["KBR","Brzesko"],["KCH","Chrzanów"],["KDA","Dąbrowa Tarnowska"],["KGR","Gorlice"],["KLI","Limanowa"],["KMI","Miechów"],["KMY","Myślenice"],["KN","Nowy Sącz"],["KNS","Nowy Sącz"],["KNT","Nowy Targ"],["KOL","Olkusz"],["KOS","Oświęcim"],["KPR","Proszowice"],["KR","Kraków"],["KK","Kraków"],["JR","Kraków"],["KRA","Kraków"],["KSU","Sucha Beskidzka"],["KT","Tarnów"],["KTA","Tarnów"],["KTT","Zakopane"],["KWA","Wadowice"],["KWI","Wieliczka"],["WA","Warszawa, Białołęka"],["WB","Warszawa, Bemowo"],["WBR","Białobrzegi"],["WCI","Ciechanów"],["WD","Warszawa, Bielany"],["WE","Warszawa, Mokotów"],["AE","Warszawa, Mokotów"],["WF","Warszawa, Praga-Południe"],["WG","Garwolin"],["WGM","Grodzisk Mazowiecki"],["WGR","Grójec"],["WGS","Gostynin"],["WH","Warszawa, Praga-Północ"],["WI","Warszawa, Śródmieście"],["WJ","Warszawa, Targówek"],["WK","Warszawa, Ursus"],["WKZ","Kozienice"],["WL","Legionowo"],["WLI","Lipsko"],["WLS","Łosice"],["WM","Mińsk Mazowiecki"],["WMA","Maków Mazowiecki"],["WML","Mława"],["WN","Warszawa, Ursynów"],["WND","Nowy Dwór Mazowiecki"],["WO","Ostrołęka"],["WOR","Ostrów Mazowiecka"],["WOS","Ostrołęka"],["WOT","Otwock"],["WP","Płock"],["WPI","Piaseczno"],["WPL","Płock"],["WPN","Płońsk"],["WPR","Pruszków"],["WPU","Pułtusk"],["WPY","Przysucha"],["WPZ","Przasnysz"],["WR","Radom"],["WRA","Radom"],["WS","Siedlce"],["WSC","Sochaczew"],["WSE","Sierpc"],["WSI","Siedlce"],["WSK","Sokołów Podlaski"],["WSZ","Szydłowiec"],["WT","Warszawa, Wawer"],["WU","Warszawa, Ochota"],["WW","Warszawa, Włochy / Wilanów / Rembertów"],["WWE","Węgrów"],["WWL","Wołomin"],["WV","Wołomin"],["WWY","Wyszków"],["WX","Warszawa, Żoliborz / Wesoła"],["WY","Warszawa, Wola"],["WZ","Warszawa Zachód"],["WZU","Żuromin"],["WZW","Zwoleń"],["WZY","Żyrardów"],["OB","Brzeg"],["OGL","Głubczyce"],["OK","Kędzierzyn-Koźle"],["OKL","Kluczbork"],["OKR","Krapkowice"],["ONA","Namysłów"],["ONY","Nysa"],["OOL","Olesno"],["OP","Opole"],["OPO","Opole"],["OPR","Prudnik"],["OST","Strzelce Opolskie"],["RBI","Bieszczady"],["RBR","Brzozów"],["RDE","Dębica"],["RJA","Jarosław"],["RJS","Jasło"],["RK","Krosno"],["RKL","Kolbuszowa"],["RKR","Krosno"],["RLA","Łańcut"],["RLE","Leżajsk"],["RLS","Lesko"],["RLU","Lubaczów"],["RMI","Mielec"],["RNI","Nisko"],["RP","Przemyśl"],["RPR","Przemyśl"],["RPZ","Przeworsk"],["RRS","Ropczyce-Sędziszów"],["RSA","Sanok"],["RSR","Strzyżów"],["RST","Stalowa Wola"],["RT","Tarnobrzeg"],["RTA","Tarnobrzeg"],["RZ","Rzeszów"],["YZ","Rzeszów"],["RZE","Rzeszów"],["BAU","Augustów"],["BBI","Bielsk Podlaski"],["BGR","Grajewo"],["BHA","Hajnówka"],["BI","Białystok"],["BIA","Białystok"],["BKL","Kolno"],["BL","Łomża"],["BLM","Łomża"],["BMN","Mońki"],["BS","Suwałki"],["BSE","Sejny"],["BSI","Siemiatycze"],["BSK","Sokółka"],["BSU","Suwałki"],["BWM","Wysokie Mazowieckie"],["BZA","Zambrów"],["GA","Gdynia"],["GBY","Bytów"],["GCH","Chojnice"],["GCZ","Człuchów"],["GD","Gdańsk"],["XD","Gdańsk"],["GDA","Gdańsk"],["GKA","Kartuzy"],["GKS","Kościerzyna"],["GKW","Kwidzyn"],["GLE","Lębork"],["GMB","Malbork"],["GND","Nowy Dwór Gdański"],["GPU","Puck"],["GS","Słupsk"],["GSL","Słupsk"],["GSP","Sopot"],["GST","Starogard Gdański"],["GSZ","Sztum"],["GTC","Tczew"],["GWE","Wejherowo"],["SB","Bielsko-Biała"],["SBE","Będzin"],["SBI","Bielsko-Biała"],["SBL","Bieruń-Lędziny"],["SC","Częstochowa"],["SCI","Cieszyn"],["SCZ","Częstochowa"],["SD","Dąbrowa Górnicza"],["SG","Gliwice"],["SGL","Gliwice"],["SH","Chorzów"],["SI","Siemianowice Śląskie"],["SJ","Jaworzno"],["SJZ","Jastrzębie-Zdrój"],["SK","Katowice"],["IK","Katowice"],["SKL","Kłobuck"],["SL","Ruda Śląska"],["SLU","Lubliniec"],["SM","Mysłowice"],["SMI","Mikołów"],["SMY","Myszków"],["SO","Sosnowiec"],["SPI","Piekary Śląskie"],["SPS","Pszczyna"],["SR","Rybnik"],["SRB","Rybnik"],["SRC","Racibórz"],["SRS","Ruda Śląska"],["ST","Tychy"],["STA","Tarnowskie Góry"],["STY","Tychy"],["SW","Świętochłowice"],["SWD","Wodzisław Śląski"],["SY","Bytom"],["SZ","Zabrze"],["SZA","Zawiercie"],["SZO","Żory"],["SZY","Żywiec"],["TBU","Busko-Zdrój"],["TJE","Jędrzejów"],["TK","Kielce"],["TKA","Kazimierza Wielka"],["TKI","Kielce"],["TKN","Końskie"],["TLW","Włoszczowa"],["TOP","Opatów"],["TOS","Ostrowiec Świętokrzyski"],["TPI","Pińczów"],["TSA","Sandomierz"],["TSK","Skarżysko-Kamienna"],["TST","Starachowice"],["TSZ","Staszów"],["NBA","Bartoszyce"],["NBR","Braniewo"],["NDZ","Działdowo"],["NE","Elbląg"],["NEB","Elbląg"],["NEL","Ełk"],["NGI","Giżycko"],["NGO","Gołdap"],["NIL","Iława"],["NKE","Kętrzyn"],["NLI","Lidzbark Warmiński"],["NMR","Mrągowo"],["NNI","Nidzica"],["NNM","Nowe Miasto Lubawskie"],["NO","Olsztyn"],["NOE","Olecko"],["NOL","Olsztyn"],["NOS","Ostróda"],["NPI","Pisz"],["NSZ","Szczytno"],["NWE","Węgorzewo"],["PCH","Chodzież"],["PCT","Czarnków-Trzcianka"],["PGN","Gniezno"],["PGO","Grodzisk Wielkopolski"],["PGS","Gostyń"],["PJA","Jarocin"],["PK","Kalisz"],["PKA","Kalisz"],["PKE","Kępno"],["PKL","Koło"],["PKN","Konin"],["PKO","Konin"],["PN","Konin"],["PKR","Krotoszyn"],["PKS","Kościan"],["PL","Leszno"],["PLE","Leszno"],["PMI","Międzychód"],["PNT","Nowy Tomyśl"],["PO","Poznań"],["PY","Poznań"],["MO","Poznań"],["POB","Oborniki"],["POS","Ostrów Wielkopolski"],["POT","Ostrzeszów"],["POZ","Poznań"],["PZ","Poznań"],["PP","Piła"],["PPL","Pleszew"],["PRA","Rawicz"],["PSE","Śrem"],["PSL","Słupca"],["PSR","Środa Wielkopolska"],["PSZ","Szamotuły"],["PTU","Turek"],["PWA","Wągrowiec"],["PWL","Wolsztyn"],["PWR","Września"],["PZL","Złotów"],["ZBI","Białogard"],["ZCH","Choszczno"],["ZDR","Drawsko Pomorskie"],["ZGL","Goleniów"],["ZGR","Gryfino"],["ZGY","Gryfice"],["ZK","Koszalin"],["ZKA","Kamień Pomorski"],["ZKL","Kołobrzeg"],["ZKO","Koszalin"],["ZLO","Łobez"],["ZMY","Myślibórz"],["ZPL","Police"],["ZPY","Pyrzyce"],["ZS","Szczecin"],["ZSD","Świdwin"],["ZSL","Sławno"],["ZST","Stargard"],["ZSW","Świnoujście"],["ZSZ","Szczecinek"],["ZWA","Wałcz"]],"cz":[["A","Praha"],["B","Jihomoravský kraj"],["C","Jihočeský kraj"],["E","Pardubický kraj"],["H","Královéhradecký kraj"],["J","Kraj Vysočina"],["K","Karlovarský kraj"],["L","Liberecký kraj"],["M","Olomoucký kraj"],["P","Plzeňský kraj"],["S","Středočeský kraj"],["T","Moravskoslezský kraj"],["U","Ústecký kraj"],["Z","Zlínský kraj"],["BE","Beroun"],["BI","Brno-venkov"],["BK","Blansko"],["BM","Brno-město"],["BN","Benešov"],["BO","Brno-venkov"],["BR","Bruntál"],["BS","Brno-město"],["BV","Břeclav"],["BZ","Brno-město"],["CB","České Budějovice"],["CE","České Budějovice"],["CH","Cheb"],["CK","Český Krumlov"],["CL","Česká Lípa"],["CR","Chrudim"],["CV","Chomutov"],["DC","Děčín"],["DO","Domažlice"],["FM","Frýdek-Místek"],["GT","Zlín (Gottwaldov)"],["GV","Zlín (Gottwaldov)"],["HB","Havlíčkův Brod"],["HK","Hradec Králové"],["HO","Hodonín"],["HR","Hradec Králové"],["JC","Jičín"],["JE","Jeseník"],["JH","Jindřichův Hradec"],["JI","Jihlava"],["JN","Jablonec nad Nisou"],["KA","Karviná"],["KD","Kladno"],["KH","Kutná Hora"],["KI","Karviná"],["KL","Kladno"],["KM","Kroměříž"],["KO","Kolín"],["KT","Klatovy"],["KV","Karlovy Vary"],["LB","Liberec"],["LI","Liberec"],["LN","Louny"],["LT","Litoměřice"],["MB","Mladá Boleslav"],["ME","Mělník"],["MO","Most"],["NA","Náchod"],["NB","Nymburk"],["NJ","Nový Jičín"],["OC","Olomouc"],["OL","Olomouc"],["OM","Olomouc"],["OP","Opava"],["OS","Ostrava-město"],["OT","Ostrava-město"],["OV","Ostrava-město"],["PA","Pardubice"],["PB","Příbram"],["PC","Praha-západ"],["PE","Pelhřimov"],["PH","Praha-východ"],["PI","Písek"],["PJ","Plzeň-jih"],["PM","Plzeň-město"],["PN","Plzeň-město"],["PR","Přerov"],["PS","Plzeň-sever"],["PT","Prachatice"],["PU","Pardubice"],["PV","Prostějov"],["PY","Praha-východ"],["PZ","Praha-západ"],["RA","Rakovník"],["RK","Rychnov nad Kněžnou"],["RO","Rokycany"],["SM","Semily"],["SO","Sokolov"],["ST","Strakonice"],["SU","Šumperk"],["SY","Svitavy"],["TA","Tábor"],["TC","Tachov"],["TP","Teplice"],["TR","Třebíč"],["TU","Trutnov"],["UH","Uherské Hradiště"],["UL","Ústí nad Labem"],["UO","Ústí nad Orlicí"],["VS","Vsetín"],["VY","Vyškov"],["ZL","Zlín"],["ZN","Znojmo"],["ZR","Žďár nad Sázavou"]],"a":[["E","Eisenstadt"],["EU","Eisenstadt-Umgebung"],["GS","Güssing"],["JE","Jennersdorf"],["MA","Mattersburg"],["ND","Neusiedl am See"],["OP","Oberpullendorf"],["OW","Oberwart"],["FE","Feldkirchen"],["HE","Hermagor"],["K","Klagenfurt"],["KL","Klagenfurt-Land"],["SP","Spittal an der Drau"],["SV","St. Veit an der Glan"],["VI","Villach"],["VL","Villach-Land"],["VK","Völkermarkt"],["WO","Wolfsberg"],["AM","Amstetten"],["BL","Bruck an der Leitha"],["BN","Baden"],["GD","Gmünd"],["GF","Gänserndorf"],["HL","Hollabrunn"],["HO","Horn"],["KG","Klosterneuburg"],["KO","Korneuburg"],["KR","Krems-Land"],["KS","Krems"],["LF","Lilienfeld"],["MD","Mödling"],["ME","Melk"],["MI","Mistelbach"],["NK","Neunkirchen"],["P","St. Pölten"],["PL","St. Pölten-Land"],["SB","Scheibbs"],["SW","Schwechat"],["TU","Tulln"],["WB","Wiener Neustadt-Land"],["WN","Wiener Neustadt"],["WT","Waidhofen an der Thaya"],["WY","Waidhofen an der Ybbs"],["ZT","Zwettl"],["BM","Bruck-Mürzzuschlag"],["DL","Deutschlandsberg"],["G","Graz"],["GB","Gröbming"],["GU","Graz-Umgebung"],["HF","Hartberg-Fürstenfeld"],["LB","Leibnitz"],["LE","Leoben"],["LI","Liezen"],["LN","Leoben-Land"],["MT","Murtal"],["MU","Murau"],["SO","Südoststeiermark"],["VO","Voitsberg"],["WZ","Weiz"],["BR","Braunau am Inn"],["EF","Eferding"],["FR","Freistadt"],["GM","Gmunden"],["GR","Grieskirchen"],["KI","Kirchdorf an der Krems"],["L","Linz"],["LL","Linz-Land"],["PE","Perg"],["RI","Ried im Innkreis"],["RO","Rohrbach"],["SD","Schärding"],["SE","Steyr-Land"],["SR","Steyr"],["UU","Urfahr-Umgebung"],["VB","Vöcklabruck"],["WE","Wels"],["WL","Wels-Land"],["HA","Hallein"],["JO","St. Johann im Pongau"],["S","Salzburg"],["SL","Salzburg-Umgebung"],["TA","Tamsweg"],["ZE","Zell am See"],["I","Innsbruck"],["IL","Innsbruck-Land"],["IM","Imst"],["KB","Kitzbühel"],["KU","Kufstein"],["LA","Landeck"],["LZ","Lienz"],["RE","Reutte"],["SZ","Schwaz"],["B","Bregenz"],["BZ","Bludenz"],["DO","Dornbirn"],["FK","Feldkirch"],["W","Wien"]]}}</script>
+<script>
+(function () {
+  'use strict';
+  var DATA = JSON.parse(document.getElementById('data').textContent);
+  var coll = new Intl.Collator('de');
+  function norm(s) { return String(s).toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function $(s) { return document.querySelector(s); }
+
+  /* ---------- Daten ---------- */
+  var countries = DATA.countries.map(function (r) { return { code: r[0], name: r[1], n: norm(r[0] + ' ' + r[1]) }; })
+    .sort(function (a, b) { return coll.compare(a.name, b.name); });
+  var countryName = {};
+  countries.forEach(function (c) { countryName[c.code] = c.name; });
+  var scopes = DATA.scopes;
+  var plates = {}, plateName = {};
+  scopes.forEach(function (s) {
+    var rows = (DATA.plates[s.key] || []).map(function (r) {
+      return { code: r[0], name: r[1], n: norm(r[0] + ' ' + r[1]), l: norm(r[0]).charAt(0).toUpperCase() };
+    }).sort(function (a, b) { return coll.compare(a.code, b.code); });
+    plates[s.key] = rows;
+    plateName[s.key] = {};
+    rows.forEach(function (r) { plateName[s.key][r.code] = r.name; });
+  });
+  var scopeOfCountry = {};
+  scopes.forEach(function (s) { scopeOfCountry[s.country] = s.key; });
+  function scopeInfo(key) { for (var i = 0; i < scopes.length; i++) if (scopes[i].key === key) return scopes[i]; return null; }
+
+  /* ---------- Zustand ---------- */
+  var state = { tab: 'countries', scope: scopes[0].key, q: { c: '', p: '' }, f: { c: 'all', p: 'all' }, letter: '', mode: 'local', loading: false, slow: false, stale: false, failed: false };
+  var found = new Map();          // "scope:code" -> {scope, code, at}
+  var LS_FOUND = 'nummernschilder.found.v1', LS_UI = 'nummernschilder.ui.v1';
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
+  function saveUi() { lsSet(LS_UI, JSON.stringify({ tab: state.tab, scope: state.scope })); }
+  function loadUi() {
+    try {
+      var u = JSON.parse(lsGet(LS_UI) || 'null');
+      if (u && ['countries', 'plates', 'history'].indexOf(u.tab) >= 0) state.tab = u.tab;
+      if (u && scopeInfo(u.scope)) state.scope = u.scope;
+    } catch (e) { }
+  }
+  function saveLocal() { lsSet(LS_FOUND, JSON.stringify(Array.from(found.values()))); }
+  function loadLocal() {
+    try {
+      var arr = JSON.parse(lsGet(LS_FOUND) || '[]');
+      found.clear();
+      arr.forEach(function (x) { if (x && x.scope && x.code) found.set(x.scope + ':' + x.code, { scope: x.scope, code: x.code, at: x.at || 0 }); });
+    } catch (e) { }
+  }
+
+  /* ---------- Speicher (db-Capability, sonst lokal) ---------- */
+  var dbh = null;
+  function encPart(s) {
+    var out = '';
+    for (var ch of String(s)) out += /[A-Za-z0-9]/.test(ch) ? ch : '_' + ch.codePointAt(0).toString(16) + '_';
+    return out;
+  }
+  function docId(scope, code) { return scope + ':' + encPart(code); }
+  var chains = new Map();
+  function enqueue(id, fn) {
+    var prev = chains.get(id) || Promise.resolve();
+    var next = prev.catch(function () { }).then(fn);
+    chains.set(id, next);
+    next.catch(function () { }).then(function () { if (chains.get(id) === next) chains.delete(id); });
+    return next;
+  }
+  function persist(op) {
+    if (state.mode === 'db') {
+      var id = docId(op.scope, op.code), ref = dbh.doc('found/' + id);
+      return enqueue(id, function () {
+        return op.on ? ref.set({ k: op.scope === 'c' ? 'country' : 'plate', scope: op.scope, code: op.code, at: op.at }) : ref.delete();
+      });
+    }
+    saveLocal();
+    return Promise.resolve();
+  }
+  function applyLocal(op) {
+    var k = op.scope + ':' + op.code;
+    if (op.on) found.set(k, { scope: op.scope, code: op.code, at: op.at }); else found.delete(k);
+  }
+  async function run(ops) {
+    for (var i = 0; i < ops.length; i++) {
+      var op = ops[i], k = op.scope + ':' + op.code, prev = found.get(k);
+      applyLocal(op); render();
+      try { await persist(op); }
+      catch (e) {
+        if (prev) found.set(k, prev); else found.delete(k);
+        render(); toast('Speichern hat nicht geklappt. Bitte noch einmal versuchen.');
+        return false;
+      }
+    }
+    return true;
+  }
+  async function initStore() {
+    var db = null;
+    try { db = await (window.claude && window.claude.use ? window.claude.use('db') : null); } catch (e) { db = null; }
+    if (!db) { state.mode = 'local'; loadLocal(); state.loading = false; render(); return; }
+    dbh = db; state.mode = 'db'; state.loading = true; render();
+    var timer = setTimeout(function () { if (state.loading) { state.slow = true; render(); } }, 10000);
+    db.collection('found').onSnapshot(function (snap) {
+      found.clear();
+      snap.docs.forEach(function (d) {
+        var x = d.data();
+        if (x && x.scope && x.code) found.set(x.scope + ':' + x.code, { scope: x.scope, code: x.code, at: x.at || 0 });
+      });
+      state.stale = !!(snap.metadata && snap.metadata.fromCache);
+      if (!state.stale) { state.loading = false; state.slow = false; clearTimeout(timer); }
+      render();
+    }, function () {
+      clearTimeout(timer);
+      state.loading = false; state.failed = true; state.mode = 'local'; loadLocal(); render();
+    });
+  }
+
+  /* ---------- Anzeige-Helfer ---------- */
+  function fmt(at) {
+    if (!at) return '';
+    try { return new Date(at).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; }
+  }
+  function plateChip(code) { return '<span class="plate"><i></i><b>' + esc(code) + '</b></span>'; }
+  function counts() {
+    var c = 0, p = 0, per = {};
+    scopes.forEach(function (s) { per[s.key] = 0; });
+    found.forEach(function (v) { if (v.scope === 'c') c++; else { p++; if (per[v.scope] != null) per[v.scope]++; } });
+    return { c: c, p: p, per: per };
+  }
+  function filterRows(rows, q, f, scope) {
+    var toks = norm(q.trim()).split(/\s+/).filter(Boolean);
+    var out = rows.filter(function (r) {
+      var isF = found.has(scope + ':' + r.code);
+      if (f === 'found' && !isF) return false;
+      if (f === 'open' && isF) return false;
+      for (var i = 0; i < toks.length; i++) if (r.n.indexOf(toks[i]) < 0) return false;
+      return true;
+    });
+    if (toks.length) {
+      var first = toks[0];
+      var score = function (r) { var c = norm(r.code); return c === first ? 0 : c.indexOf(first) === 0 ? 1 : 2; };
+      out = out.map(function (r, i) { return { r: r, i: i, s: score(r) }; })
+        .sort(function (a, b) { return a.s - b.s || a.i - b.i; }).map(function (x) { return x.r; });
+    }
+    return out;
+  }
+
+  /* ---------- Rendern ---------- */
+  function renderChrome() {
+    var n = counts();
+    $('#sub').textContent = n.c + ' von ' + countries.length + ' Ländern · ' + n.p + ' Kennzeichen';
+    $('#cnt-c').textContent = n.c; $('#cnt-p').textContent = n.p; $('#cnt-h').textContent = n.c + n.p;
+    var note = '';
+    if (state.mode === 'db' && state.loading) note = state.slow ? 'Der Speicher antwortet langsam. Der angezeigte Stand kann veraltet sein.' : (state.stale ? 'Zuletzt gespeicherter Stand wird aktualisiert …' : 'Gespeicherte Funde werden geladen …');
+    else if (state.failed) note = 'Der Speicher ist nicht erreichbar. Neue Funde bleiben nur auf diesem Gerät.';
+    else if (state.mode === 'local' && !state.loading && state.checked) note = 'Nicht angemeldet: Funde werden nur in diesem Browser gespeichert.';
+    var el = $('#note'); el.hidden = !note; el.textContent = note;
+    var tabs = { countries: '#s-countries', plates: '#s-plates', history: '#s-history' };
+    Object.keys(tabs).forEach(function (t) { $(tabs[t]).hidden = state.tab !== t; });
+    document.querySelectorAll('.nav [data-tab]').forEach(function (b) {
+      if (b.dataset.tab === state.tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
+    ['c', 'p'].forEach(function (s) {
+      document.querySelectorAll('[data-seg="' + s + '"] button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.f === state.f[s])); });
+    });
+  }
+  function renderCountries() {
+    var n = counts();
+    var rows = filterRows(countries, state.q.c, state.f.c, 'c');
+    $('#hint-c').hidden = n.c > 0;
+    $('#info-c').textContent = rows.length + (rows.length === 1 ? ' Land' : ' Länder');
+    $('#list-c').innerHTML = rows.map(function (c) {
+      var f = found.get('c:' + c.code), sk = scopeOfCountry[c.code], open = '';
+      if (sk) {
+        open = '<button class="open" data-act="open" data-scope="' + esc(sk) + '" aria-label="Kennzeichen von ' + esc(c.name) + ' öffnen"><strong>' + n.per[sk] + '/' + plates[sk].length + '</strong><span>öffnen ›</span></button>';
+      }
+      return '<li class="item"><button class="row" data-act="tc" data-code="' + esc(c.code) + '" aria-pressed="' + (!!f) + '">' + plateChip(c.code) +
+        '<span class="txt"><span class="name">' + esc(c.name) + '</span>' + (f ? '<span class="meta">gefunden ' + esc(fmt(f.at)) + '</span>' : '') + '</span>' +
+        '<span class="check' + (f ? ' on' : '') + '" aria-hidden="true"></span></button>' + open + '</li>';
+    }).join('');
+  }
+  function renderPlates() {
+    var n = counts(), sk = state.scope, info = scopeInfo(sk), all = plates[sk];
+    $('#scopes').innerHTML = scopes.map(function (s) {
+      return '<button class="scopebtn" data-act="scope" data-scope="' + esc(s.key) + '" aria-pressed="' + (s.key === sk) + '">' + plateChip(s.country) +
+        '<span class="sn">' + esc(countryName[s.country] || s.country) + '</span><span class="sc">' + n.per[s.key] + ' von ' + plates[s.key].length + '</span></button>';
+    }).join('');
+    var done = n.per[sk], pct = all.length ? Math.round(done / all.length * 100) : 0;
+    $('#prog-i').style.width = (all.length ? (done / all.length * 100) : 0) + '%';
+    $('#progtxt').textContent = done + ' von ' + all.length + ' · ' + pct + ' %';
+    var base = filterRows(all, state.q.p, state.f.p, sk);
+    var letters = [];
+    base.forEach(function (r) { if (letters.indexOf(r.l) < 0) letters.push(r.l); });
+    letters.sort(coll.compare);
+    if (state.letter && letters.indexOf(state.letter) < 0) state.letter = '';
+    var lt = $('#letters');
+    lt.hidden = all.length <= 40;
+    lt.innerHTML = '<button data-act="letter" data-l="" aria-pressed="' + (state.letter === '') + '">Alle</button>' +
+      letters.map(function (l) { return '<button data-act="letter" data-l="' + esc(l) + '" aria-pressed="' + (state.letter === l) + '">' + esc(l) + '</button>'; }).join('');
+    var rows = state.letter ? base.filter(function (r) { return r.l === state.letter; }) : base;
+    $('#info-p').textContent = rows.length + (rows.length === 1 ? ' Kennzeichen' : ' Kennzeichen');
+    $('#list-p').innerHTML = rows.map(function (r) {
+      var f = found.get(sk + ':' + r.code);
+      return '<li class="item"><button class="row" data-act="tp" data-scope="' + esc(sk) + '" data-code="' + esc(r.code) + '" aria-pressed="' + (!!f) + '">' + plateChip(r.code) +
+        '<span class="txt"><span class="name">' + esc(r.name) + '</span>' + (f ? '<span class="meta">gefunden ' + esc(fmt(f.at)) + '</span>' : '') + '</span>' +
+        '<span class="check' + (f ? ' on' : '') + '" aria-hidden="true"></span></button></li>';
+    }).join('');
+  }
+  function labelFor(v) {
+    if (v.scope === 'c') return { name: countryName[v.code] || v.code, sub: 'Land' };
+    var si = scopeInfo(v.scope);
+    return { name: (plateName[v.scope] && plateName[v.scope][v.code]) || v.code, sub: si ? (countryName[si.country] || si.country) : v.scope };
+  }
+  function renderHistory() {
+    var items = Array.from(found.values()).sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
+    if (!items.length) {
+      $('#hist').innerHTML = '<p class="empty">Noch nichts gefunden. Tippe unter „Länder“ oder „Kennzeichen“ an, was du gesehen hast. Hier erscheinen deine Funde mit Datum und Uhrzeit.</p>';
+      return;
+    }
+    var html = '', day = null;
+    items.forEach(function (v) {
+      var d = v.at ? new Date(v.at).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : 'Ohne Datum';
+      if (d !== day) { html += (day !== null ? '</ul>' : '') + '<div class="day">' + esc(d) + '</div><ul class="list">'; day = d; }
+      var l = labelFor(v), t = v.at ? new Date(v.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : '';
+      html += '<li class="hrow">' + plateChip(v.code) + '<span class="txt"><span class="name">' + esc(l.name) + '</span><span class="meta">' + esc(l.sub) + (t ? ' · ' + esc(t) : '') + '</span></span>' +
+        '<button class="rm" data-act="rm" data-scope="' + esc(v.scope) + '" data-code="' + esc(v.code) + '" aria-label="' + esc(l.name) + ' entfernen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></li>';
+    });
+    $('#hist').innerHTML = html + '</ul>';
+  }
+  function render() {
+    renderChrome();
+    if (state.tab === 'countries') renderCountries();
+    else if (state.tab === 'plates') renderPlates();
+    else renderHistory();
+  }
+
+  /* ---------- Aktionen ---------- */
+  var lastUndo = null, toastTimer = null;
+  function toast(msg, undo) {
+    var t = $('#toast');
+    t.innerHTML = '<span>' + esc(msg) + '</span>' + (undo ? '<button data-act="undo">Rückgängig</button>' : '');
+    t.hidden = false; lastUndo = undo || null;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.hidden = true; lastUndo = null; }, undo ? 6000 : 3500);
+  }
+  function toggle(scope, code, label) {
+    var k = scope + ':' + code, cur = found.get(k), ops = [], undo = [], msg;
+    if (cur) {
+      ops.push({ scope: scope, code: code, on: false });
+      undo.push({ scope: scope, code: code, on: true, at: cur.at });
+      msg = label + ' entfernt';
+    } else {
+      var at = Date.now();
+      ops.push({ scope: scope, code: code, on: true, at: at });
+      undo.push({ scope: scope, code: code, on: false });
+      msg = label + ' gefunden';
+      if (scope !== 'c') {
+        var si = scopeInfo(scope);
+        if (si && !found.has('c:' + si.country)) {
+          ops.push({ scope: 'c', code: si.country, on: true, at: at });
+          undo.push({ scope: 'c', code: si.country, on: false });
+          msg += ' · ' + (countryName[si.country] || si.country) + ' mit eingetragen';
+        }
+      }
+    }
+    run(ops).then(function (ok) { if (ok) toast(msg, undo); });
+  }
+  function removeEntry(scope, code) {
+    var cur = found.get(scope + ':' + code); if (!cur) return;
+    var l = labelFor(cur);
+    run([{ scope: scope, code: code, on: false }]).then(function (ok) {
+      if (ok) toast(l.name + ' entfernt', [{ scope: scope, code: code, on: true, at: cur.at }]);
+    });
+  }
+
+  /* ---------- Sicherung ---------- */
+  function exportText() {
+    return JSON.stringify({ v: 1, exportiert: new Date().toISOString(), gefunden: Array.from(found.values()).sort(function (a, b) { return a.at - b.at; }) }, null, 1);
+  }
+  function parseTs(s) { var t = new Date(String(s || '').replace(' ', 'T')).getTime(); return isNaN(t) ? Date.now() : t; }
+  function parseImport(text) {
+    var obj = JSON.parse(text), out = [];
+    if (obj && Array.isArray(obj.gefunden)) {
+      obj.gefunden.forEach(function (x) {
+        if (x && typeof x.scope === 'string' && typeof x.code === 'string' && (x.scope === 'c' || plates[x.scope])) out.push({ scope: x.scope, code: x.code, at: +x.at || Date.now() });
+      });
+    } else if (obj) {
+      var pc = obj.countries || {};
+      Object.keys(pc).forEach(function (k) { out.push({ scope: 'c', code: k.toUpperCase(), at: parseTs(pc[k] && pc[k][1]) }); });
+      var ps = obj.subcountries || {};
+      Object.keys(ps).forEach(function (sk) {
+        if (!plates[sk]) return;
+        Object.keys(ps[sk]).forEach(function (k) { out.push({ scope: sk, code: k.toUpperCase(), at: parseTs(ps[sk][k] && ps[sk][k][1]) }); });
+      });
+    }
+    return out;
+  }
+  async function doImport() {
+    var st = $('#imp-status'), list;
+    try { list = parseImport($('#backup').value); } catch (e) { st.textContent = 'Der Text ist keine gültige Sicherung.'; return; }
+    var todo = list.filter(function (x) { return !found.has(x.scope + ':' + x.code); });
+    if (!list.length) { st.textContent = 'Im Text wurde nichts Passendes gefunden.'; return; }
+    for (var i = 0; i < todo.length; i++) {
+      st.textContent = 'Lese ein … ' + (i + 1) + ' von ' + todo.length;
+      var ok = await run([{ scope: todo[i].scope, code: todo[i].code, on: true, at: todo[i].at }]);
+      if (!ok) { st.textContent = 'Abgebrochen nach ' + i + ' von ' + todo.length + ' Einträgen.'; return; }
+    }
+    st.textContent = todo.length + ' neu eingelesen, ' + (list.length - todo.length) + ' waren schon vorhanden.';
+    $('#backup').value = exportText();
+  }
+  function openSheet() { $('#imp-status').textContent = ''; $('#backup').value = exportText(); $('#sheet').hidden = false; }
+  function closeSheet() { $('#sheet').hidden = true; }
+
+  /* ---------- Ereignisse ---------- */
+  document.addEventListener('click', function (e) {
+    if (e.target.id === 'sheet') { closeSheet(); return; }
+    var el = e.target.closest('[data-act]'); if (!el) return;
+    var d = el.dataset;
+    switch (d.act) {
+      case 'tab': state.tab = d.tab; saveUi(); window.scrollTo(0, 0); render(); break;
+      case 'tc': toggle('c', d.code, d.code); break;
+      case 'tp': toggle(d.scope, d.code, d.code); break;
+      case 'open': state.scope = d.scope; state.letter = ''; state.tab = 'plates'; saveUi(); window.scrollTo(0, 0); render(); break;
+      case 'scope': state.scope = d.scope; state.letter = ''; saveUi(); render(); break;
+      case 'filter': state.f[d.s] = d.f; render(); break;
+      case 'letter': state.letter = d.l; render(); break;
+      case 'rm': removeEntry(d.scope, d.code); break;
+      case 'undo': if (lastUndo) { var u = lastUndo.slice().reverse(); lastUndo = null; $('#toast').hidden = true; run(u); } break;
+      case 'sheet': openSheet(); break;
+      case 'close': closeSheet(); break;
+      case 'copy':
+        var ta = $('#backup'), st = $('#imp-status');
+        var fallback = function () { ta.focus(); ta.select(); st.textContent = 'Text ist markiert. Jetzt kopieren.'; };
+        try { navigator.clipboard.writeText(ta.value).then(function () { st.textContent = 'Kopiert.'; }, fallback); } catch (err) { fallback(); }
+        break;
+      case 'import': doImport(); break;
+    }
+  });
+  $('#q-c').addEventListener('input', function (e) { state.q.c = e.target.value; renderCountries(); });
+  $('#q-p').addEventListener('input', function (e) { state.q.p = e.target.value; state.letter = ''; renderPlates(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('#sheet').hidden) closeSheet(); });
+
+  loadUi();
+  state.checked = false;
+  render();
+  initStore().then(function () { state.checked = true; render(); });
+})();
+</script>
+
+</body></html>
